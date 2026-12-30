@@ -1,49 +1,22 @@
-# .github/workflows/housing-monitor.yml
-# This GitHub Action runs automatically every 15 minutes to check for new listings
 name: Housing Monitor
-
 on:
-  workflow_dispatch: # Allows manual triggering
-
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   check-listings:
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '18'
-      
-      - name: Install dependencies
+      - run: npm install puppeteer-core@19.7.0 @sparticuz/chromium@109.0.0
+      - run: node probe.js
+      - name: Save probe result
         run: |
-          npm install puppeteer-core@19.7.0 @sparticuz/chromium@109.0.0 nodemailer
-      
-      - name: Run monitor
-        env:
-          EMAIL_SERVICE: ${{ secrets.EMAIL_SERVICE }}
-          EMAIL_USER: ${{ secrets.EMAIL_USER }}
-          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-          EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
-          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
-          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
-          TWILIO_FROM: ${{ secrets.TWILIO_FROM }}
-          TWILIO_TO: ${{ secrets.TWILIO_TO }}
-        run: node monitor.js
-      
-      - name: Commit and push changes
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-      
-          git add housing-data.json airtable-data.json rockrose-data.json housingpartnership-data.json mgny-data.json
-      
-          if ! git diff --staged --quiet; then
-            git commit -m "Update housing data [skip ci]"
-            git push
-          fi
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add probe.json
+          git commit -m "Probe result [skip ci]"
+          git push

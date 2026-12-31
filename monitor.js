@@ -8,9 +8,9 @@ const DATA_FILE = 'airtable-data.json';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function sendEmail(subject, text) {
-  const { EMAIL_SERVICE, EMAIL_USER, EMAIL_PASSWORD, EMAIL_RECIPIENT } = process.env;
+  const { EMAIL_USER, EMAIL_PASSWORD, EMAIL_RECIPIENT } = process.env;
   const transporter = nodemailer.createTransport({
-    service: EMAIL_SERVICE || 'gmail',
+    service: 'gmail',
     auth: { user: EMAIL_USER, pass: EMAIL_PASSWORD },
   });
   await transporter.sendMail({ from: EMAIL_USER, to: EMAIL_RECIPIENT, subject, text });
@@ -46,7 +46,6 @@ async function fetchUnits() {
       Object.values(node).forEach(walk);
     })(body);
     if (!Object.keys(units).length) throw new Error('No units found in Airtable response');
-    console.log('Response keys:', JSON.stringify(Object.keys(body.data || body)));
     return units;
   } finally {
     await browser.close();

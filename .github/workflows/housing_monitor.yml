@@ -3,20 +3,29 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: housing-monitor-${{ github.ref }}
 jobs:
   check-listings:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '18'
-      - run: npm install puppeteer-core@19.7.0 @sparticuz/chromium@109.0.0
-      - run: node probe.js
-      - name: Save probe result
+      - run: npm install puppeteer-core@19.7.0 @sparticuz/chromium@109.0.0 nodemailer@6.9.1
+      - name: Check Airtable
+        run: node monitor.js
+        env:
+          EMAIL_SERVICE: ${{ secrets.EMAIL_SERVICE }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
+      - name: Save state
+        if: always()
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add probe.json
-          git commit -m "Probe result [skip ci]"
-          git push
+          git add airtable-data.json
+          git diff --staged --quiet || (git commit -m "Update Airtable units [skip ci]" && git pull --rebase && git push)
